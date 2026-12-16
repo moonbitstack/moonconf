@@ -1,0 +1,15 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonconf/laws"
+
+// Values
+pub fn law_layer_precedence_monotonic(Int32, Int32, Int32) -> Bool
+
+pub fn law_resolved_count_bounded(Int32, Int32) -> Bool
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

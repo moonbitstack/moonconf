@@ -388,6 +388,10 @@ db.port (env@1:1): want integer, got text
 | `Context::new()` / `bind(name, value)` / `function(name, body)` | Names and functions in scope |
 | `standard()` | The functions a configuration file usually needs |
 
+## Conformance
+
+Configuration layer precedence and override monotonicity invariants are formally proved via `moon prove src/laws` in the parallel `conformance` CI job.
+
 ## License
 
 Apache-2.0.

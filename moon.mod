@@ -1,6 +1,6 @@
 name = "moonbitstack/moonconf"
 
-version = "0.2.2"
+version = "0.2.3"
 
 readme = "README.md"
 
@@ -31,9 +31,9 @@ description = "Configuration files, their expansion, their layering and their bi
 source = "src"
 
 import {
-  "moonbitstack/moonmodel@0.2.2",
-  "moonbitstack/moonyaml@0.2.2",
-  "moonbitstack/moontoml@0.2.2",
-  "moonbitstack/moonjson@0.5.2",
+  "moonbitstack/moonmodel@0.2.5",
+  "moonbitstack/moonyaml@0.2.3",
+  "moonbitstack/moontoml@0.2.3",
+  "moonbitstack/moonjson@0.5.3",
   "moonbitstack/moonknob@0.2.2",
 }

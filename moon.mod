@@ -1,6 +1,6 @@
 name = "moonbitstack/moonconf"
 
-version = "0.2.5"
+version = "0.3.0"
 
 readme = "README.md"
 
@@ -23,7 +23,9 @@ keywords = [
   "layering",
   "binding",
   "settings",
-  "moonbit",
+  "figment",
+  "viper",
+  "dotenv",
 ]
 
 description = "Configuration files, their expansion, their layering and their binding to a typed model."

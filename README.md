@@ -390,7 +390,8 @@ db.port (env@1:1): want integer, got text
 
 ## Conformance
 
-Configuration layer precedence and override monotonicity invariants are formally proved via `moon prove src/laws` in the parallel `conformance` CI job.
+- **Six-format cross-implementation suite** (`src/conformance_test.mbt` + `scripts/interop/read_back.py`): verifies INI against Python `configparser`, Java properties against OpenJDK `java.util.Properties`, `.env` against `python-dotenv`, parameter expansion against POSIX shell semantics, HOCON against Typesafe Config / `pyhocon`, and HCL 2 native + JSON syntax against HashiCorp HCL, alongside multi-tier `@moonconf.merge`, `@moonknob` clash attribution, and `@moonmodel` schema binding.
+- **Formal invariants**: configuration layer precedence and override monotonicity invariants are formally proved via `moon prove src/laws` in the parallel `conformance` CI job.
 
 ## License
 

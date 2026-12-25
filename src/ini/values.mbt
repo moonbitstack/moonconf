@@ -290,7 +290,12 @@ pub fn dumps(doc : Doc) -> String {
     for option in section.options {
       out.write_string(option.name)
       out.write_string(" = ")
-      out.write_string(option.value)
+      for ch in option.value {
+        out.write_char(ch)
+        if ch == '\n' {
+          out.write_char('\t')
+        }
+      }
       out.write_char('\n')
     }
   }

@@ -22,7 +22,9 @@ import {
   "moonbitlang/core/json",
   "moonbitstack/moonconf/dotenv",
   "moonbitstack/moonconf/expand",
+  "moonbitstack/moonconf/hcl",
   "moonbitstack/moonconf/hocon",
   "moonbitstack/moonconf/ini",
+  "moonbitstack/moonconf/props",
   "moonbitstack/moonmodel",
 } for "test"

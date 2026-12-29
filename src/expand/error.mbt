@@ -36,6 +36,8 @@ pub(all) suberror Refused {
   Required(name~ : String, why~ : String, at~ : At)
   /// Nesting past the limit.
   TooDeep(at~ : At, limit~ : Int32)
+  /// A variable reference cycle, such as `A=${B}` and `B=${A}`.
+  Cycle(chain~ : Array[String], at~ : At)
 }
 
 ///|
@@ -63,6 +65,8 @@ fn Refused::message(self : Refused) -> String {
       at.line.to_string() +
       ": nested deeper than " +
       limit.to_string()
+    Cycle(chain~, at~) =>
+      "line " + at.line.to_string() + ": cycle " + chain.join(" -> ")
   }
 }
 

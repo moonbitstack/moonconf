@@ -11,6 +11,10 @@ pub let ambient : Knobs
 
 pub fn parse(StringView, knobs? : Knobs, source? : String) -> @moonconf.Node raise Refused
 
+pub fn parse_bytes(StringView) -> Int64?
+
+pub fn parse_duration(StringView) -> Int64?
+
 pub let plain : Knobs
 
 // Errors

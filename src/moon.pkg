@@ -10,6 +10,8 @@
 // Nothing here reads a file or the environment: those are I/O, and a library
 // that does I/O cannot be tested on four targets. The caller reads, this parses.
 import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
   "moonbitlang/core/string",
   "moonbitstack/moonjson",
   "moonbitstack/moonknob",

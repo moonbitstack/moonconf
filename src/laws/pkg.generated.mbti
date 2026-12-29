@@ -2,9 +2,17 @@
 package "moonbitstack/moonconf/laws"
 
 // Values
+pub fn law_cycle_pigeonhole_terminates(Int32, Int32) -> Bool
+
+pub fn law_diff_reflexive_empty(Int32, Int32, Int32) -> Bool
+
 pub fn law_layer_precedence_monotonic(Int32, Int32, Int32) -> Bool
 
 pub fn law_resolved_count_bounded(Int32, Int32) -> Bool
+
+pub fn law_same_tier_stable_order(Int32, Int32, Int32, Int32) -> Bool
+
+pub fn law_secret_mask_constant(Int32, Int32, Int32) -> Bool
 
 // Errors
 

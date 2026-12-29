@@ -11,15 +11,29 @@ import {
 // Values
 pub fn bind(Node, @moonmodel.Model, known? : Array[@moonmodel.Model], knobs? : Bind) -> @json.Json raise Refused
 
+pub fn[T : @json.FromJson] bind_as(Node, @moonmodel.Model, known? : Array[@moonmodel.Model], knobs? : Bind, check? : (@json.Json) -> String?) -> T raise Refused
+
 pub let closed : Bind
 
 pub fn decimal(StringView) -> Double?
 
+pub fn diff(Node, Node, redact? : ArrayView[String]) -> ConfigDiff
+
+pub fn explain(ArrayView[Source], knobs? : Knobs) -> (Node, Map[String, Provenance]) raise Refused
+
+pub fn extract_profile(Node, String, default_profile? : String) -> Source raise Refused
+
 pub let layered : Knobs
+
+pub fn load_sources(ArrayView[&Provider]) -> Array[Source] raise Refused
+
+pub fn matches_pattern(String, String) -> Bool
 
 pub fn merge(Array[Source], knobs? : Knobs) -> Node raise Refused
 
 pub fn native(Node) -> @json.Json
+
+pub fn of_env(Map[String, String], prefix? : String, separator? : String, lowercase? : Bool, parse_literals? : Bool) -> Source raise Refused
 
 pub fn of_json(StringView, source? : String) -> Node raise Refused
 
@@ -28,6 +42,10 @@ pub fn of_toml(StringView, source? : String) -> Node raise Refused
 pub fn of_yaml(StringView, source? : String) -> Node raise Refused
 
 pub let open : Bind
+
+pub let redacted : String
+
+pub fn resolve_values(Node, ArrayView[&ValueResolver]) -> Node raise Refused
 
 pub fn segments(String) -> Array[String] raise Refused
 
@@ -74,6 +92,18 @@ pub fn Bind::not_equal(Self, Self) -> Bool
 pub fn Bind::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub(all) struct ConfigDiff {
+  added : Array[FieldChange]
+  removed : Array[FieldChange]
+  changed : Array[FieldChange]
+  affected_sections : Array[String]
+}
+pub fn ConfigDiff::equal(Self, Self) -> Bool
+pub fn ConfigDiff::is_empty(Self) -> Bool
+pub fn ConfigDiff::not_equal(Self, Self) -> Bool
+pub fn ConfigDiff::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) enum Extra {
   Allow
   Refuse
@@ -82,11 +112,25 @@ pub fn Extra::equal(Self, Self) -> Bool
 pub fn Extra::not_equal(Self, Self) -> Bool
 pub fn Extra::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
+pub(all) struct FieldChange {
+  path : String
+  old : Node?
+  new : Node?
+  old_source : String
+  new_source : String
+}
+pub fn FieldChange::equal(Self, Self) -> Bool
+pub fn FieldChange::not_equal(Self, Self) -> Bool
+pub fn FieldChange::to_repr(Self) -> @debug.Repr
+
 pub(all) struct Knobs {
   order : Array[Tier]
   clash : @moonknob.OnClash[Node]
   strict : Bool
 }
+#callsite(autofill(loc))
+pub fn Knobs::resolve(base? : Self, over? : Self, loc~ : SourceLoc) -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Node {
@@ -97,6 +141,7 @@ pub(all) struct Node {
 pub fn Node::bool(Self) -> Bool raise Refused
 pub fn Node::copy(Self) -> Self
 pub fn Node::equal(Self, Self) -> Bool
+#alias("_[_]")
 pub fn Node::find(Self, String) -> Self?
 pub fn Node::flag(Bool, String, at? : At) -> Self
 pub fn Node::from(Self, String, at? : At) -> Self
@@ -117,11 +162,41 @@ pub fn Node::not_equal(Self, Self) -> Bool
 pub fn Node::num(Int64, String, at? : At) -> Self
 pub fn Node::of_real(Double, String, at? : At) -> Self
 pub fn Node::real(Self) -> Double raise Refused
+pub fn Node::redact(Self, ArrayView[String]) -> Self
 pub fn Node::seq(Array[Self], String, at? : At) -> Self
 pub fn Node::str(String, String, at? : At) -> Self
 pub fn Node::table(Self) -> Table raise Refused
 pub fn Node::text(Self) -> String raise Refused
 pub fn Node::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Origin {
+  tier : Tier
+  source : String
+  at : At
+  preview : String
+}
+pub fn Origin::equal(Self, Self) -> Bool
+pub fn Origin::not_equal(Self, Self) -> Bool
+pub fn Origin::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Provenance {
+  winner : Origin
+  shadowed : Array[Origin]
+}
+pub fn Provenance::equal(Self, Self) -> Bool
+pub fn Provenance::not_equal(Self, Self) -> Bool
+pub fn Provenance::to_repr(Self) -> @debug.Repr
+
+pub struct Secret[T] {
+  inner : T
+}
+pub fn[T] Secret::expose(Self[T]) -> T
+pub fn[T] Secret::new(T) -> Self[T]
+pub impl[T] Show for Secret[T]
+pub impl[T] @debug.Debug for Secret[T]
+pub impl[T] @json.ToJson for Secret[T]
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Source {
@@ -140,6 +215,7 @@ pub(all) struct Table {
 }
 pub fn Table::copy(Self) -> Self
 pub fn Table::equal(Self, Self) -> Bool
+#alias("_[_]")
 pub fn Table::get(Self, String) -> Node?
 pub fn Table::has(Self, String) -> Bool
 pub fn Table::is_empty(Self) -> Bool
@@ -180,3 +256,10 @@ pub fn Value::to_repr(Self) -> @debug.Repr
 // Type aliases
 
 // Traits
+pub(open) trait Provider {
+  fn load(Self) -> Source raise Refused
+}
+
+pub(open) trait ValueResolver {
+  fn resolve(Self, String, Node) -> Node? raise Refused
+}

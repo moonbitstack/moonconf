@@ -1,6 +1,6 @@
 name = "moonbitstack/moonconf"
 
-version = "0.3.3"
+version = "0.4.0"
 
 readme = "README.md"
 
@@ -25,7 +25,6 @@ keywords = [
   "settings",
   "figment",
   "viper",
-  "dotenv",
 ]
 
 description = "Configuration files, their expansion, their layering and their binding to a typed model."
@@ -33,9 +32,9 @@ description = "Configuration files, their expansion, their layering and their bi
 source = "src"
 
 import {
-  "moonbitstack/moonmodel@0.4.1",
-  "moonbitstack/moonyaml@0.3.2",
-  "moonbitstack/moontoml@0.4.0",
-  "moonbitstack/moonjson@0.7.0",
-  "moonbitstack/moonknob@0.4.0",
+  "moonbitstack/moonmodel@0.5.0",
+  "moonbitstack/moonyaml@0.4.0",
+  "moonbitstack/moontoml@0.5.0",
+  "moonbitstack/moonjson@0.8.0",
+  "moonbitstack/moonknob@0.5.0",
 }

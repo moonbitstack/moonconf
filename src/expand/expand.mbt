@@ -2,127 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 ///|
-/// What a reference to a variable that has no value means.
-#derive(Eq, Debug)
-pub(all) enum Unset {
-  /// A reference to nothing is an error. The default, and what `set -u` does:
-  /// a missing setting is nearly always the bug, and a diagnostic at the point
-  /// of use beats an empty string threaded through the program.
-  Fail
-  /// A missing variable reads as the empty string. What a shell does without
-  /// `set -u`, and what most configuration loaders do.
-  Empty
-  /// A missing variable leaves the reference as written, `${A}`, so a later
-  /// stage can fill it in.
-  Keep
-}
-
-///|
-pub extend Unset with Eq::{equal, not_equal}
-
-///|
-pub extend Unset with Debug::{to_repr}
-
-///|
-/// How far to expand.
-#derive(Eq, Debug)
-pub(all) struct Knobs {
-  /// What a reference to a variable with no value means.
-  unset : Unset
-}
-
-///|
-pub extend Knobs with Eq::{equal, not_equal}
-
-///|
-pub extend Knobs with Debug::{to_repr}
-
-///|
-/// A reference to an unset variable is an error.
-pub let strict : Knobs = { unset: Fail, }
-
-///|
-/// A reference to an unset variable reads as empty.
-pub let lenient : Knobs = { unset: Empty, }
-
-///|
-/// A reference to an unset variable is left as written.
-pub let deferred : Knobs = { unset: Keep, }
-
-///|
-/// The limit on nested forms. `${A:-${B:-${C}}}` is three; a text that nests
-/// itself a thousand times is a mistake, and the recursion has to stop
-/// somewhere short of the stack.
-pub let depth : Int32 = 32
-
-///|
-/// The variables a text may refer to, and where `${A:=b}` writes.
-///
-/// Reading is one function and writing is another rather than a map, because
-/// the thing a caller has is usually not a map: the process environment cannot
-/// be written, a layered configuration writes to its override layer, and a test
-/// writes to a small table. A `Vars` with no `set` is read-only, and an
-/// assignment through it is refused rather than dropped.
-pub(all) struct Vars {
-  /// The value of a variable, or nothing when it has none.
-  get : (String) -> String?
-  /// Where an assignment goes, when there is anywhere to put it.
-  set : ((String, String) -> Unit)?
-}
-
-///|
-/// The variables of a function, which cannot be assigned to.
-pub fn Vars::of(get : (String) -> String?) -> Vars {
-  { get, set: None, }
-}
-
-///|
-/// The variables of a function, which an assignment also updates.
-pub fn Vars::writing(
-  get : (String) -> String?,
-  set : (String, String) -> Unit,
-) -> Vars {
-  { get, set: Some(set), }
-}
-
-///|
-/// The entries of a map, which an assignment updates.
-pub fn Vars::of_map(entries : Map[String, String]) -> Vars {
-  {
-    get: fn(name) { entries.get(name) },
-    set: Some(fn(name, value) { entries.set(name, value) }),
-  }
-}
-
-///|
-/// The value of `name`, or nothing.
-pub fn Vars::lookup(self : Vars, name : String) -> String? {
-  (self.get)(name)
-}
-
-///|
-/// Write `name`, answering whether there was anywhere to write it.
-pub fn Vars::write(self : Vars, name : String, value : String) -> Bool {
-  match self.set {
-    Some(write) => {
-      write(name, value)
-      true
-    }
-    None => false
-  }
-}
-
-///|
-/// No variables at all.
-pub fn Vars::none() -> Vars {
-  { get: fn(_) { None }, set: None, }
-}
-
-///|
 priv struct Reader {
   src : StringView
   vars : Vars
   knobs : Knobs
+  active : Array[String]
 }
 
 ///|
@@ -274,16 +158,16 @@ fn Reader::run(
       continue
     }
     if starts_name(next) {
-      let mut end = i + 1
-      while end < to && continues_name(self.src.at(end).to_int()) {
-        end += 1
+      let mut stop = i + 1
+      while stop < to && continues_name(self.src.at(stop).to_int()) {
+        stop += 1
       }
-      let name = self.src[i + 1:end].to_owned()
-      match self.value_or(name, i, end, out) {
+      let name = self.src[i + 1:stop].to_owned()
+      match self.value_or(name, i, stop, out) {
         Some(value) => out.write_string(value)
         None => ()
       }
-      i = end
+      i = stop
       continue
     }
     out.write_char('$')
@@ -316,15 +200,15 @@ fn Reader::brace(
     }
     return
   }
-  let mut end = from
-  while end < to && continues_name(self.src.at(end).to_int()) {
-    end += 1
+  let mut stop = from
+  while stop < to && continues_name(self.src.at(stop).to_int()) {
+    stop += 1
   }
-  let name = self.src[from:end].to_owned()
+  let name = self.src[from:stop].to_owned()
   if !is_name(name) {
     raise BadName(at=self.spot(from), got=name)
   }
-  if end == to {
+  if stop == to {
     match self.value_or(name, open, to + 1, out) {
       Some(value) => out.write_string(value)
       None => ()
@@ -332,10 +216,10 @@ fn Reader::brace(
     return
   }
   // `:` before an operator means "unset or empty".
-  let colon = self.src.at(end).to_int() == ':'.to_int()
-  let at = if colon { end + 1 } else { end }
+  let colon = self.src.at(stop).to_int() == ':'.to_int()
+  let at = if colon { stop + 1 } else { stop }
   if at >= to {
-    raise BadOperator(at=self.spot(end), got=self.src[end:to].to_owned())
+    raise BadOperator(at=self.spot(stop), got=self.src[stop:to].to_owned())
   }
   let word_from = at + 1
   match self.src.at(at).to_int() {
@@ -437,21 +321,12 @@ fn Reader::alternate(
 
 ///|
 /// Expand a text in the POSIX shell's parameter syntax.
-///
-/// `${A}`, `$A`, `${A:-b}`, `${A-b}`, `${A:=b}`, `${A=b}`, `${A:?msg}`, `${A?msg}`,
-/// `${A:+b}`, `${A+b}` and `${#A}`, with `\` escaping `$`, `\`, `"` and a
-/// backtick, and the word inside any of the forms expanded in turn. The colon
-/// forms also treat an empty value as missing, as the shell does.
-///
-/// A variable with no value is an error by default: a caller who knows an empty
-/// string is meant asks for [`lenient`], and one that expands in two passes asks
-/// for `{ unset: Keep }`.
 pub fn expand(
   text : StringView,
   vars : Vars,
   knobs? : Knobs,
 ) -> String raise Refused {
-  let reader = { src: text, vars, knobs: knobs.unwrap_or(strict), }
+  let reader = { src: text, vars, knobs: knobs.unwrap_or(strict), active: [], }
   let out = StringBuilder()
   reader.run(0, text.length(), 0, out)
   out.to_string()

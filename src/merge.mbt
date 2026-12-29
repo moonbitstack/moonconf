@@ -51,6 +51,19 @@ pub let layered : Knobs = {
 }
 
 ///|
+/// Resolve effective merge knobs from an optional explicit override and a base
+/// preset, recording the call site for diagnostics.
+#callsite(autofill(loc))
+pub fn Knobs::resolve(
+  base~ : Knobs = layered,
+  over? : Knobs,
+  loc~ : SourceLoc,
+) -> Knobs {
+  ignore(loc)
+  over.unwrap_or(base)
+}
+
+///|
 /// One layer of a configuration: a tree, the tier it belongs to, and the name
 /// that goes into error messages.
 #derive(Eq, Debug)

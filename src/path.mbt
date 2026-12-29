@@ -49,6 +49,7 @@ pub fn segments(path : String) -> Array[String] raise Refused {
 ///
 /// A segment of digits indexes into a list, so `servers.0.host` names the first
 /// server's host without a second notation to learn.
+#alias("_[_]")
 pub fn Node::find(self : Node, path : String) -> Node? {
   let parts = segments(path) catch { _ => return None }
   if parts.is_empty() {

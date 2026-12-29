@@ -14,6 +14,8 @@ pub fn expand(StringView, Vars, knobs? : Knobs) -> String raise Refused
 
 pub let lenient : Knobs
 
+pub fn resolve_var(String, Vars, knobs? : Knobs) -> String raise Refused
+
 pub let strict : Knobs
 
 // Errors
@@ -25,6 +27,7 @@ pub(all) suberror Refused {
   ReadOnly(name~ : String, at~ : At)
   Required(name~ : String, why~ : String, at~ : At)
   TooDeep(at~ : At, limit~ : Int32)
+  Cycle(chain~ : Array[String], at~ : At)
 }
 pub fn Refused::output(Self, &Logger) -> Unit
 pub fn Refused::to_string(Self) -> String

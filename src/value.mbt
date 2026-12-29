@@ -32,6 +32,7 @@ pub fn Table::is_empty(self : Table) -> Bool {
 
 ///|
 /// The member called `key`, or nothing.
+#alias("_[_]")
 pub fn Table::get(self : Table, key : String) -> Node? {
   for entry in self.entries {
     if entry.0 == key {

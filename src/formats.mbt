@@ -69,7 +69,7 @@ fn of_json_value(value : Json, source : String) -> Node {
 /// not where each value sat, so a value carries the source name and the first
 /// position. A refusal keeps the reader's own position.
 pub fn of_json(text : StringView, source~ : String = "") -> Node raise Refused {
-  let value = @moonjson.loads(text, @moonjson.strict) catch {
+  let value = @moonjson.loads(text, flavor=@moonjson.strict) catch {
     refused =>
       match refused.at() {
         Some(at) =>
